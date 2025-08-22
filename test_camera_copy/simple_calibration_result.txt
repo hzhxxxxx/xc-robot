@@ -1,0 +1,25 @@
+Eye-in-Hand 简化纯平移标定结果
+==================================================
+
+标定方法: 纯平移偏移计算
+应用场景: 机械臂只做平移运动，不改变姿态
+
+相机到TCP的平移偏移 (单位: mm):
+X偏移:   -325.9 mm
+Y偏移:    -49.9 mm
+Z偏移:   -842.2 mm
+
+标定精度:
+平均误差: 148.1 mm
+最大误差: 289.5 mm
+标准差: 74.7 mm
+
+Python代码使用示例:
+import numpy as np
+
+# 简化的平移偏移
+translation_offset = np.array([-325.9, -49.9, -842.2])
+
+# 使用方法
+# tcp_point = camera_point + translation_offset
+# 例如: tcp_pos = np.array([cam_x, cam_y, cam_z]) + translation_offset

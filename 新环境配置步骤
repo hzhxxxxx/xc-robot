@@ -1,0 +1,14 @@
+1，连接机械臂：
+    插上网线，确定以太网是自动的模式，然后应该能正常登上机械臂的web端
+2，连接底盘：
+    自动模式下，进入192.168.11.1，然后一样的改ip操作，操作完就可以通过robostudio连接上底盘了
+3，创建虚拟环境，安装普通依赖
+    我用的anaconda创建一个虚拟环境，然后先安装普通的依赖，见C:\Users\Administrator\Desktop\xc-robot\requirements.txt
+    再安装open3d：pip install open3d
+    再安装pymodbus：pip install pymodbus
+3，连接相机：
+    软件的连接正常就不说了
+    主要是sdk的连接
+    相机需要去它官网上下载whl文件安装到环境里：https://github.com/orbbec/pyorbbecsdk/releases（注意python版本，我们是3.11）
+    下载之后安装它说明步骤操作一下，要不然会报错：https://orbbec.github.io/pyorbbecsdk/source/2_installation/install_the_package.html#
+    

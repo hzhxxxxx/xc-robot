@@ -1,0 +1,118 @@
+ServoCart 插值版本备份 - execute_incremental_move函数
+
+def execute_incremental_move(robot, dx, dy, dz):
+    """执行增量模式运动 - 使用插值平滑运动"""
+    if robot is None:
+        print("⚠️ 机械臂不可用，仅模拟移动")
+        print(f"模拟增量移动: [{dx:+.1f}, {dy:+.1f}, {dz:+.1f}] mm")
+        time.sleep(1.0)
+        print("✅ 模拟增量移动完成")
+        return True
+    
+    try:
+        # 直接构造增量位姿 [dx, dy, dz, drx, dry, drz]
+        target_incremental_pose = [dx, dy, dz, 0.0, 0.0, 0.0]
+        
+        # 计算移动距离，用于确定插值点数量
+        move_distance = (dx**2 + dy**2 + dz**2)**0.5
+        
+        print(f"\n🚀 开始执行插值增量运动...")
+        print(f"📏 增量移动: dx={dx:+.1f}mm, dy={dy:+.1f}mm, dz={dz:+.1f}mm")
+        print(f"📐 欧拉角增量: drx=0°, dry=0°, drz=0°") 
+        print(f"📏 总移动距离: {move_distance:.1f}mm")
+        
+        # 增量模式专用参数（极慢版本，彻底解决速度超限）
+        steps = max(100, int(move_distance / 2.0))  # 减少插值点，每2mm一个点
+        servo_speed = 3.0                           # 大幅降低速度
+        cycle_time = 0.100                          # 极大增加周期时间到100ms，确保机械臂有充足处理时间
+        
+        print(f"🔧 插值参数: steps={steps}, speed={servo_speed}, cycle={cycle_time*1000:.0f}ms")
+        print(f"🎯 目标增量: [{dx:+.1f}, {dy:+.1f}, {dz:+.1f}, 0.0, 0.0, 0.0]")
+        print(f"💡 增量模式特点: 每个插值点都是小步进，需要更多点和更低速度")
+        print(f"📈 使用S-曲线插值: 平滑加速→匀速→平滑减速，避免中后段速度过快")
+        print(f"🔑 关键优化: 100ms伺服周期 + 3.0速度，极慢模式确保彻底避免速度超限")
+        print(f"⏳ 预计总耗时: {(steps * cycle_time):.1f}秒（慢无所谓，稳定最重要）")
+        
+        # 启动伺服模式
+        ret = robot.ServoMoveStart()
+        if ret != 0:
+            print(f"❌ 伺服运动开始失败，错误码: {ret}")
+            return False
+        print("✅ 伺服模式已启动")
+        
+        # 执行插值轨迹运动
+        success_count = 0
+        failed_count = 0
+        
+        for i in range(steps + 1):
+            t = i / steps
+            
+            # S-曲线插值确保更平滑的加速度变化
+            if t <= 0.0:
+                t_smooth = 0.0
+            elif t >= 1.0:
+                t_smooth = 1.0
+            else:
+                # S-曲线（Sigmoid变种）：平滑的加速-匀速-减速
+                # 使用双曲正切函数创建S形曲线
+                # 调整陡峭度参数，4.0提供更平滑的S形状
+                steepness = 4.0
+                t_smooth = 0.5 * (1.0 + math.tanh(steepness * (t - 0.5)) / math.tanh(steepness * 0.5))
+            
+            # 计算当前步骤的增量位姿（从0插值到目标增量）
+            interpolated_incremental_pose = []
+            for j in range(6):  # dx,dy,dz,drx,dry,drz
+                value = t_smooth * target_incremental_pose[j]
+                interpolated_incremental_pose.append(value)
+            
+            # 发送增量模式伺服指令（mode=2）
+            ret = robot.ServoCart(mode=2, desc_pos=interpolated_incremental_pose, vel=servo_speed)
+            if ret == 0:
+                success_count += 1
+            else:
+                failed_count += 1
+                # 只在前几次失败时显示错误，避免刷屏
+                if failed_count <= 5:
+                    print(f"⚠️ 轨迹点 {i} 执行失败，错误码: {ret}")
+            
+            # 显示进度（每25%显示一次）
+            if i % (steps // 4) == 0:
+                progress = (i / steps) * 100
+                current_increment = [t_smooth * target_incremental_pose[j] for j in range(3)]
+                print(f"S-曲线进度: {progress:.1f}%, t={t:.2f}→t_smooth={t_smooth:.3f}, 当前增量: [{current_increment[0]:+.1f}, {current_increment[1]:+.1f}, {current_increment[2]:+.1f}]")
+            
+            # 关键：等待足够的处理时间（参考文档建议）
+            time.sleep(cycle_time)
+        
+        # 结束伺服模式
+        ret = robot.ServoMoveEnd()
+        if ret != 0:
+            print(f"⚠️ 伺服运动结束警告，错误码: {ret}")
+        else:
+            print("✅ 伺服模式已结束")
+        
+        # 统计执行结果
+        success_rate = (success_count / (steps + 1)) * 100
+        print(f"\n📊 执行统计:")
+        print(f"   总轨迹点数: {steps + 1}")
+        print(f"   成功执行: {success_count}")
+        print(f"   执行失败: {failed_count}")
+        print(f"   成功率: {success_rate:.1f}%")
+        
+        # 判断运动是否成功（成功率>80%为合格）
+        motion_success = success_rate > 80.0
+        
+        if motion_success:
+            print("✅ 插值增量运动完成")
+        else:
+            print("❌ 插值增量运动失败，成功率过低")
+            
+        return motion_success
+            
+    except Exception as e:
+        print(f"❌ 增量运动异常: {e}")
+        try:
+            robot.ServoMoveEnd()
+        except:
+            pass
+        return False

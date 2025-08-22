@@ -1,0 +1,31 @@
+
+Checkerboard Specifications
+===========================
+Generation Timestamp: 20250811_105549
+
+Physical Dimensions:
+--------------------
+- Board Size: 155mm x 250mm
+- Effective Area: 140mm x 240mm
+- Margins (Top/Bottom): 5.0mm
+- Margins (Left/Right): 7.5mm
+
+Checkerboard Parameters:
+------------------------
+- Grid Size (Squares): 7 x 12
+- Inner Corners: 6 x 11
+- Square Size: 20mm
+
+Image Properties:
+-----------------
+- Image Filename: checkerboard_7x12_155x250mm_20250811_105549.png
+- Image Resolution (pixels): 1830px x 2952px
+- DPI (for printing): 300
+
+Printing Instructions:
+----------------------
+- Print at 100% scale. Do not use "fit to page" or any other scaling options.
+- Verify the printed dimensions with a ruler to ensure accuracy.
+- For best results, mount the print on a flat, rigid surface.
+- Recommended flatness: ~0.1mm
+- Expected spacing error: <= 0.1mm
